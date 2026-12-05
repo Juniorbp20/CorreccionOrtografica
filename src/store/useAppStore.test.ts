@@ -17,7 +17,7 @@ describe('perfiles', () => {
 
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY)!)
     expect(saved.state.profiles[0].name).toBe('Ana')
-    expect(saved.version).toBe(1)
+    expect(saved.version).toBe(2)
   })
 
   it('cambiar de idioma cambia el del perfil activo y elegir perfil restaura su idioma', () => {
