@@ -44,8 +44,8 @@ v1: unas 10 reglas × ~30 palabras por idioma. El francés y el portugués deber
 
 ## Fases
 
-1. Base: proyecto, selección de idioma, perfiles y guardado local. ✅ en curso
-2. Modo Práctica con explicaciones (español).
+1. Base: proyecto, selección de idioma, perfiles y guardado local. ✅
+2. Modo Práctica con explicaciones (español). ✅
 3. Contenido en inglés, portugués y francés.
 4. Repaso de errores y modo Prueba.
 5. Racha, XP, vidas y logros.

@@ -11,6 +11,7 @@ export function newProgress(): Progress {
     streak: { current: 0, best: 0, lastDay: null, freezes: 1, freezeWeek: null },
     wordsCorrected: 0,
     achievements: [],
+    mistakes: {},
   }
 }
 
@@ -78,4 +79,36 @@ export function levelFromXp(xp: number): { level: number; into: number; needed: 
 /** Protectores disponibles hoy, contando la recarga semanal pendiente. */
 export function availableFreezes(s: Streak, now: Date = new Date()): number {
   return refillFreeze(s, now).freezes
+}
+
+/**
+ * Registra una respuesta: cuenta para la meta diaria (y la racha), suma XP y
+ * actualiza la lista de palabras falladas.
+ */
+export function applyAnswer(
+  p: Progress,
+  a: { wordId: string; correct: boolean; xp: number },
+  now: Date = new Date(),
+): Progress {
+  const next = recordExercises(p, 1, now)
+  const mistakes = { ...next.mistakes }
+  const prev = mistakes[a.wordId]
+  if (!a.correct) {
+    mistakes[a.wordId] = { misses: (prev?.misses ?? 0) + 1, lastMissed: dayKey(now), rightInARow: 0 }
+  } else if (prev) {
+    mistakes[a.wordId] = { ...prev, rightInARow: prev.rightInARow + 1 }
+  }
+  return {
+    ...next,
+    xp: next.xp + a.xp,
+    wordsCorrected: next.wordsCorrected + (a.correct ? 1 : 0),
+    mistakes,
+  }
+}
+
+/** Ids de palabras falladas que aún no se dominan (menos de 3 aciertos seguidos). */
+export function pendingMistakes(p: Progress): string[] {
+  return Object.entries(p.mistakes)
+    .filter(([, m]) => m.rightInARow < 3)
+    .map(([id]) => id)
 }

@@ -5,8 +5,9 @@ import { CreateProfileScreen } from './screens/CreateProfileScreen'
 import { ProfilePickerScreen } from './screens/ProfilePickerScreen'
 import { HomeScreen } from './screens/HomeScreen'
 import { SettingsScreen } from './screens/SettingsScreen'
+import { PracticeScreen } from './screens/PracticeScreen'
 
-type View = 'home' | 'settings' | 'create'
+type View = 'home' | 'settings' | 'create' | 'practice'
 
 export default function App() {
   const lang = useAppStore((s) => s.lang)
@@ -19,7 +20,7 @@ export default function App() {
   const [lastProfileId, setLastProfileId] = useState(profileId)
   if (profileId !== lastProfileId) {
     setLastProfileId(profileId)
-    if (view === 'settings') setView('home')
+    if (view === 'settings' || view === 'practice') setView('home')
   }
 
   useEffect(() => {
@@ -38,10 +39,14 @@ export default function App() {
     )
   } else if (!profile) {
     screen = <ProfilePickerScreen onAdd={() => setView('create')} />
+  } else if (view === 'practice') {
+    screen = <PracticeScreen key={profile.lang} profile={profile} onExit={() => setView('home')} />
   } else if (view === 'settings') {
     screen = <SettingsScreen profile={profile} onBack={() => setView('home')} />
   } else {
-    screen = <HomeScreen profile={profile} onSettings={() => setView('settings')} />
+    screen = (
+      <HomeScreen profile={profile} onSettings={() => setView('settings')} onPractice={() => setView('practice')} />
+    )
   }
 
   return <main className="app">{screen}</main>

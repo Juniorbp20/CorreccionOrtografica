@@ -1,10 +1,10 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { LANGS, type AgeGroup, type Lang, type Profile } from '../types'
-import { newProgress } from '../lib/progress'
+import { applyAnswer, newProgress } from '../lib/progress'
 
 export const STORAGE_KEY = 'ortografia'
-export const STORAGE_VERSION = 1
+export const STORAGE_VERSION = 2
 
 export interface SavedData {
   /** Idioma elegido en el primer arranque (para pantallas sin perfil). */
@@ -20,6 +20,8 @@ interface AppState extends SavedData {
   updateProfile: (id: string, patch: Partial<Omit<Profile, 'id'>>) => void
   deleteProfile: (id: string) => void
   replaceAll: (data: SavedData) => void
+  recordAnswer: (id: string, a: { wordId: string; correct: boolean; xp: number }) => void
+  addXp: (id: string, xp: number) => void
 }
 
 function newId(): string {
@@ -70,11 +72,28 @@ export const useAppStore = create<AppState>()(
         })),
 
       replaceAll: (data) => set({ ...data }),
+
+      recordAnswer: (id, a) =>
+        set((s) => ({
+          profiles: s.profiles.map((p) => (p.id === id ? { ...p, progress: applyAnswer(p.progress, a) } : p)),
+        })),
+
+      addXp: (id, xp) =>
+        set((s) => ({
+          profiles: s.profiles.map((p) =>
+            p.id === id ? { ...p, progress: { ...p.progress, xp: p.progress.xp + xp } } : p,
+          ),
+        })),
     }),
     {
       name: STORAGE_KEY,
       version: STORAGE_VERSION,
       partialize: ({ lang, profiles, activeProfileId }) => ({ lang, profiles, activeProfileId }),
+      // v1 → v2: el progreso gana `mistakes`. Se completan los campos que falten.
+      migrate: (persisted) => {
+        const d = persisted as SavedData
+        return { ...d, profiles: (d.profiles ?? []).map(withDefaults) }
+      },
     },
   ),
 )
@@ -99,6 +118,10 @@ export function makeBackup(s: SavedData): Backup {
     exportedAt: new Date().toISOString(),
     data: { lang: s.lang, profiles: s.profiles, activeProfileId: s.activeProfileId },
   }
+}
+
+function withDefaults(p: Profile): Profile {
+  return { ...p, progress: { ...newProgress(), ...p.progress } }
 }
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null
@@ -126,7 +149,7 @@ export function parseBackup(text: string): SavedData {
       isObj(p.progress),
   )
   // Completa campos que falten con los valores por defecto.
-  const fixed = profiles.map((p) => ({ ...p, progress: { ...newProgress(), ...p.progress } }))
+  const fixed = profiles.map(withDefaults)
   const active = fixed.some((p) => p.id === d.activeProfileId) ? (d.activeProfileId as string) : null
   return { lang, profiles: fixed, activeProfileId: active }
 }
