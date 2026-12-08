@@ -22,6 +22,15 @@ export interface Progress {
   streak: Streak
   wordsCorrected: number
   achievements: string[]
+  /** Palabras falladas (para el Repaso), por id de palabra. */
+  mistakes: Record<string, MistakeStat>
+}
+
+export interface MistakeStat {
+  misses: number
+  lastMissed: string
+  /** Aciertos seguidos desde el último fallo. */
+  rightInARow: number
 }
 
 export interface Profile {
